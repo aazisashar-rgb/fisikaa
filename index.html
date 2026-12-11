@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AR Hukum Pascal - Dongkrak Hidrolik</title>
+
+  <!-- Library A-Frame & AR.js (Wajib HTTPS saat dijalankan di HP) -->
+  <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #000;
+    }
+
+    /* Header Atas */
+    .top-bar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 999;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .top-title h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #facc15;
+    }
+
+    .top-title p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      white-space: nowrap;
+    }
+
+    .status-badge.detected {
+      background: rgba(34, 197, 94, 0.25);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.5);
+    }
+
+    /* Panel Data Real-time */
+    .metrics-bar {
+      position: fixed;
+      top: 74px;
+      left: 12px;
+      right: 12px;
+      z-index: 998;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .metric-card {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 7px 8px;
+      text-align: center;
+      color: #fff;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      color: #94a3b8;
+      display: block;
+    }
+
+    .metric-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fde047;
+    }
+
+    /* Panel Kontrol Bawah */
+    .bottom-controls {
+      position: fixed;
+      bottom: 14px;
+      left: 12px;
+      right: 12px;
+      z-index: 999;
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 12px 14px;
+      color: #fff;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .slider-row label {
+      font-size: 12px;
+      font-weight: 600;
+      min-width: 78px;
+      color: #e2e8f0;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: #facc15;
+      cursor: pointer;
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr 1fr;
+      gap: 7px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: #f8fafc;
+    }
+
+    .btn-info {
+      background: #0284c7;
+      color: #fff;
+    }
+
+    .btn-marker {
+      background: #eab308;
+      color: #0f172a;
+    }
+
+    /* Modal Popup (Info Rumus & Marker) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      max-width: 400px;
+      width: 100%;
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-box h2 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: #facc15;
+    }
+
+    .modal-box p {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin: 0 0 10px;
+    }
+
+    .formula-box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fde047;
+      margin: 10px 0 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .marker-preview {
+      background: #fff;
+      padding: 12px;
+      border-radius: 10px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .marker-preview img {
+      width: 180px;
+      height: 180px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .btn-close {
+      width: 100%;
+      background: #facc15;
+      color: #0f172a;
+      padding: 10px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="top-bar">
+    <div class="top-title">
+      <h1>AR Hukum Pascal</h1>
+      <p>Simulasi 3D Dongkrak Hidrolik</p>
+    </div>
+    <div id="statusBadge" class="status-badge">Arahkan ke Marker Hiro</div>
+  </div>
+
+  <!-- Info Nilai Real-Time -->
+  <div class="metrics-bar">
+    <div class="metric-card">
+      <span class="metric-label">Gaya Input (F₁)</span>
+      <span id="valF1" class="metric-value">0 N</span>
+    </div>
+    <div class="metric-card">
+      <span class="metric-label">Tekanan (P₁ = P₂)</span>
+      <span id="valP" class="metric-value">0 N/cm²</span>
+    </div>
+    <div class="metric-card">
+      <span class="metric-label">Gaya Angkat (F₂)</span>
+      <span id="valF2" class="metric-value">0 N</span>
+    </div>
+  </div>
+
+  <!-- Panel Kontrol Bawah -->
+  <div class="bottom-controls">
+    <div class="slider-row">
+      <label for="forceSlider">Tekan F₁:</label>
+      <input id="forceSlider" type="range" min="0" max="100" value="0" step="5" />
+    </div>
+    <div class="btn-group">
+      <button id="btnPress" class="btn-primary">TEKAN F₁</button>
+      <button id="btnReset" class="btn-secondary">RESET</button>
+      <button id="btnInfo" class="btn-info">RUMUS</button>
+      <button id="btnMarker" class="btn-marker">MARKER</button>
+    </div>
+  </div>
+
+  <!-- Modal Info Rumus -->
+  <div id="modalInfo" class="modal-overlay">
+    <div class="modal-box">
+      <h2>Prinsip Hukum Pascal</h2>
+      <p>
+        Tekanan yang diberikan pada zat cair di dalam ruang tertutup akan diteruskan ke segala arah dengan sama besar.
+      </p>
+      <div class="formula-box">
+        P₁ = P₂ &nbsp;&nbsp;⇒&nbsp;&nbsp; F₁ / A₁ = F₂ / A₂
+      </div>
+      <p>
+        <strong>Parameter Simulasi ini:</strong><br/>
+        • Luas Penampang Kecil (<strong>A₁</strong>) = 1 cm²<br/>
+        • Luas Penampang Besar (<strong>A₂</strong>) = 10 cm²<br/>
+        • Keuntungan Mekanis = <strong>10× lipat</strong> (Gaya 50 N pada F₁ menghasilkan gaya angkat 500 N pada F₂).
+      </p>
+      <button class="btn-close" onclick="closeModal('modalInfo')">Tutup</button>
+    </div>
+  </div>
+
+  <!-- Modal Marker Hiro -->
+  <div id="modalMarker" class="modal-overlay">
+    <div class="modal-box">
+      <h2>Cara Menampilkan Objek AR</h2>
+      <p>
+        Arahkan kamera HP ke <strong>Marker Hiro</strong> di bawah ini (bisa dibuka di layar laptop/HP lain atau dicetak di kertas):
+      </p>
+      <div class="marker-preview">
+        <img
+          src="https://raw.githubusercontent.com/AR-js-org/AR.js/master/data/images/hiro.png"
+          alt="Hiro Marker"
+        />
+      </div>
+      <p style="font-size: 11px; text-align: center;">
+        Pastikan pencahayaan cukup terang dan seluruh bingkai hitam marker terlihat jelas oleh kamera.
+      </p>
+      <button class="btn-close" onclick="closeModal('modalMarker')">Siap, Tutup</button>
+    </div>
+  </div>
+
+  <!-- Scene WebAR A-Frame -->
+  <a-scene
+    embedded
+    vr-mode-ui="enabled: false"
+    renderer="logarithmicDepthBuffer: true; antialias: true;"
+    arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono_and_matrix;"
+  >
+    <!-- Pencahayaan -->
+    <a-light type="ambient" color="#ffffff" intensity="0.75"></a-light>
+    <a-light type="directional" color="#ffffff" intensity="0.9" position="2 4 3"></a-light>
+
+    <!-- Marker Hiro -->
+    <a-marker id="hiroMarker" preset="hiro" smooth="true" smoothCount="5" smoothTolerance="0.01" smoothThreshold="2">
+
+      <!-- Grup Utama Dongkrak Hidrolik (Berdiri Tegak menghadap kamera) -->
+      <a-entity id="hydraulicSystem" position="0 0.05 0" scale="0.85 0.85 0.85">
+
+        <!-- Alas Dasar -->
+        <a-box position="0 -0.05 0" width="2.4" height="0.08" depth="0.9" color="#1e293b"></a-box>
+
+        <!-- ===== WADAH PIPA U TRANSPARAN ===== -->
+        <!-- Pipa Kiri (Kecil - A1) -->
+        <a-cylinder position="-0.8 0.55 0" radius="0.16" height="1.1" color="#e2e8f0" opacity="0.35" transparent="true"></a-cylinder>
+        <!-- Pipa Penghubung Bawah -->
+        <a-box position="-0.2 0.14 0" width="1.25" height="0.22" depth="0.28" color="#e2e8f0" opacity="0.35" transparent="true"></a-box>
+        <!-- Pipa Kanan (Besar - A2) -->
+        <a-cylinder position="0.55 0.55 0" radius="0.45" height="1.1" color="#e2e8f0" opacity="0.35" transparent="true"></a-cylinder>
+
+        <!-- ===== ZAT CAIR HIDROLIK (KUNING) ===== -->
+        <!-- Cairan Kiri (Ketinggian berubah saat F1 ditekan) -->
+        <a-cylinder id="fluidLeft" position="-0.8 0.40 0" radius="0.145" height="0.78" color="#facc15"></a-cylinder>
+        <!-- Cairan Penghubung Bawah -->
+        <a-box position="-0.2 0.14 0" width="1.22" height="0.19" depth="0.24" color="#facc15"></a-box>
+        <!-- Cairan Kanan (Ketinggian naik saat F1 ditekan) -->
+        <a-cylinder id="fluidRight" position="0.55 0.28 0" radius="0.43" height="0.54" color="#facc15"></a-cylinder>
+
+        <!-- ===== PISTON KIRI (A1) & PANAH F1 ===== -->
+        <a-entity id="pistonLeftGroup" position="-0.8 0.82 0">
+          <!-- Kepala Piston Metal -->
+          <a-cylinder position="0 0 0" radius="0.145" height="0.12" color="#94a3b8" metalness="0.6" roughness="0.3"></a-cylinder>
+          <!-- Batang Piston -->
+          <a-cylinder position="0 0.25 0" radius="0.045" height="0.42" color="#cbd5e1" metalness="0.7" roughness="0.2"></a-cylinder>
+          <!-- Panah Merah F1 (Menunjuk ke Bawah) -->
+          <a-entity position="0 0.68 0">
+            <a-cylinder position="0 0.12 0" radius="0.03" height="0.22" color="#ef4444"></a-cylinder>
+            <a-cone position="0 -0.02 0" radius-bottom="0.08" radius-top="0" height="0.14" rotation="180 0 0" color="#ef4444"></a-cone>
+            <a-text value="F1" position="-0.08 0.30 0" color="#ef4444" scale="0.75 0.75 0.75" align="center"></a-text>
+          </a-entity>
+        </a-entity>
+
+        <!-- Label A1 -->
+        <a-text value="A1 = 1 cm2" position="-1.25 0.65 0.1" color="#ffffff" scale="0.48 0.48 0.48" align="center"></a-text>
+
+        <!-- ===== PISTON KANAN (A2), PLATFORM & MOBIL KLASIK ===== -->
+        <a-entity id="pistonRightGroup" position="0.55 0.58 0">
+          <!-- Kepala Piston Besar -->
+          <a-cylinder position="0 0 0" radius="0.43" height="0.12" color="#94a3b8" metalness="0.6" roughness="0.3"></a-cylinder>
+          <!-- Tiang Penyangga -->
+          <a-cylinder position="0 0.26 0" radius="0.11" height="0.45" color="#cbd5e1" metalness="0.7" roughness="0.2"></a-cylinder>
+          <!-- Platform Metal -->
+          <a-box position="0 0.50 0" width="1.28" height="0.05" depth="0.62" color="#64748b" metalness="0.5"></a-box>
+          <!-- Platform Kuning (Sesuai Gambar) -->
+          <a-box position="0 0.56 0" width="1.35" height="0.08" depth="0.66" color="#facc15"></a-box>
+
+          <!-- ===== MODEL 3D MOBIL KLASIK HITAM (MUSTANG STYLE) ===== -->
+          <a-entity id="classicCar" position="0 0.62 0">
+            <!-- Bodi Bawah Mobil -->
+            <a-box position="0 0.16 0" width="1.08" height="0.18" depth="0.46" color="#111827" metalness="0.6" roughness="0.25"></a-box>
+            <!-- Kap Mesin Depan -->
+            <a-box position="-0.32 0.24 0" width="0.42" height="0.06" depth="0.42" color="#1f2937" metalness="0.6" roughness="0.25"></a-box>
+            <!-- Kabin / Atap Mobil -->
+            <a-box position="0.06 0.31 0" width="0.50" height="0.15" depth="0.40" color="#111827" metalness="0.6" roughness="0.25"></a-box>
+            <!-- Kaca Depan & Belakang -->
+            <a-box position="0.06 0.31 0" width="0.52" height="0.11" depth="0.36" color="#94a3b8" opacity="0.75" transparent="true"></a-box>
+            <!-- Kaca Samping -->
+            <a-box position="0.06 0.31 0" width="0.42" height="0.10" depth="0.41" color="#64748b" opacity="0.8" transparent="true"></a-box>
+            <!-- Bumper Depan & Belakang Chrome -->
+            <a-box position="-0.55 0.11 0" width="0.04" height="0.05" depth="0.48" color="#e2e8f0" metalness="0.8"></a-box>
+            <a-box position="0.55 0.11 0" width="0.04" height="0.05" depth="0.48" color="#e2e8f0" metalness="0.8"></a-box>
+            <!-- Lampu Depan -->
+            <a-sphere position="-0.54 0.18 0.15" radius="0.03" color="#fef08a"></a-sphere>
+            <a-sphere position="-0.54 0.18 -0.15" radius="0.03" color="#fef08a"></a-sphere>
+            <!-- Lampu Belakang Merah -->
+            <a-box position="0.54 0.18 0.15" width="0.02" height="0.05" depth="0.08" color="#ef4444"></a-box>
+            <a-box position="0.54 0.18 -0.15" width="0.02" height="0.05" depth="0.08" color="#ef4444"></a-box>
+
+            <!-- 4 Roda (Ban Hitam + Velg Silver) -->
+            <!-- Depan Kanan -->
+            <a-cylinder position="-0.33 0.08 0.23" rotation="90 0 0" radius="0.095" height="0.06" color="#0f172a"></a-cylinder>
+            <a-cylinder position="-0.33 0.08 0.235" rotation="90 0 0" radius="0.055" height="0.06" color="#cbd5e1"></a-cylinder>
+            <!-- Depan Kiri -->
+            <a-cylinder position="-0.33 0.08 -0.23" rotation="90 0 0" radius="0.095" height="0.06" color="#0f172a"></a-cylinder>
+            <a-cylinder position="-0.33 0.08 -0.235" rotation="90 0 0" radius="0.055" height="0.06" color="#cbd5e1"></a-cylinder>
+            <!-- Belakang Kanan -->
+            <a-cylinder position="0.33 0.08 0.23" rotation="90 0 0" radius="0.095" height="0.06" color="#0f172a"></a-cylinder>
+            <a-cylinder position="0.33 0.08 0.235" rotation="90 0 0" radius="0.055" height="0.06" color="#cbd5e1"></a-cylinder>
+            <!-- Belakang Kiri -->
+            <a-cylinder position="0.33 0.08 -0.23" rotation="90 0 0" radius="0.095" height="0.06" color="#0f172a"></a-cylinder>
+            <a-cylinder position="0.33 0.08 -0.235" rotation="90 0 0" radius="0.055" height="0.06" color="#cbd5e1"></a-cylinder>
+          </a-entity>
+        </a-entity>
+
+        <!-- Panah Merah F2 (Menunjuk ke Atas di Bawah Piston Besar) -->
+        <a-entity id="arrowF2" position="0.55 0.26 0.46">
+          <a-cylinder position="0 -0.06 0" radius="0.03" height="0.22" color="#ef4444"></a-cylinder>
+          <a-cone position="0 0.09 0" radius-bottom="0.08" radius-top="0" height="0.14" color="#ef4444"></a-cone>
+          <a-text value="F2" position="0.18 0.02 0" color="#ef4444" scale="0.75 0.75 0.75" align="center"></a-text>
+        </a-entity>
+
+        <!-- Label A2 -->
+        <a-text value="A2 = 10 cm2" position="1.22 0.55 0.1" color="#ffffff" scale="0.48 0.48 0.48" align="center"></a-text>
+
+        <!-- Papan Rumus Melayang di Atas -->
+        <a-entity position="-0.15 1.85 0">
+          <a-plane width="1.25" height="0.34" color="#0f172a" opacity="0.85"></a-plane>
+          <a-text id="arFormulaText" value="P1 = P2 | F1/A1 = F2/A2" position="0 0 0.01" color="#facc15" align="center" width="2.2"></a-text>
+        </a-entity>
+
+      </a-entity>
+    </a-marker>
+
+    <a-entity camera></a-entity>
+  </a-scene>
+
+  <script>
+    // Elemen UI
+    const forceSlider = document.getElementById('forceSlider');
+    const btnPress = document.getElementById('btnPress');
+    const btnReset = document.getElementById('btnReset');
+    const btnInfo = document.getElementById('btnInfo');
+    const btnMarker = document.getElementById('btnMarker');
+    const statusBadge = document.getElementById('statusBadge');
+
+    const valF1 = document.getElementById('valF1');
+    const valP = document.getElementById('valP');
+    const valF2 = document.getElementById('valF2');
+
+    // Elemen 3D A-Frame
+    const hiroMarker = document.getElementById('hiroMarker');
+    const pistonLeftGroup = document.getElementById('pistonLeftGroup');
+    const pistonRightGroup = document.getElementById('pistonRightGroup');
+    const fluidLeft = document.getElementById('fluidLeft');
+    const fluidRight = document.getElementById('fluidRight');
+    const arFormulaText = document.getElementById('arFormulaText');
+
+    // Parameter Fisika Hukum Pascal
+    const A1 = 1;  // cm²
+    const A2 = 10; // cm²
+
+    let currentForce = 0;
+    let targetForce = 0;
+    let isPressed = false;
+
+    // Deteksi status Marker Hiro
+    hiroMarker.addEventListener('markerFound', () => {
+      statusBadge.textContent = 'Marker Terdeteksi ✓';
+      statusBadge.classList.add('detected');
+    });
+
+    hiroMarker.addEventListener('markerLost', () => {
+      statusBadge.textContent = 'Arahkan ke Marker Hiro';
+      statusBadge.classList.remove('detected');
+    });
+
+    // Update fisika dan posisi 3D secara halus
+    function updateSimulation(f1) {
+      const ratio = f1 / 100; // 0.0 sampai 1.0
+      const pressure = f1 / A1;
+      const f2 = pressure * A2;
+
+      // Update UI teks
+      valF1.textContent = `${Math.round(f1)} N`;
+      valP.textContent = `${Math.round(pressure)} N/cm²`;
+      valF2.textContent = `${Math.round(f2)} N`;
+
+      if (f1 > 0) {
+        arFormulaText.setAttribute('value', `F1=${Math.round(f1)}N -> F2=${Math.round(f2)}N`);
+      } else {
+        arFormulaText.setAttribute('value', 'P1 = P2 | F1/A1 = F2/A2');
+      }
+
+      // 1. Piston kiri turun (dari y=0.82 turun maksimal 0.42 unit)
+      const leftDrop = ratio * 0.42;
+      pistonLeftGroup.setAttribute('position', `-0.8 ${0.82 - leftDrop} 0`);
+
+      // Tinggi cairan kiri berkurang
+      const leftFluidHeight = 0.78 - leftDrop;
+      fluidLeft.setAttribute('height', leftFluidHeight);
+      fluidLeft.setAttribute('position', `-0.8 ${0.01 + leftFluidHeight / 2} 0`);
+
+      // 2. Piston kanan + Mobil naik (karena A2 lebih luas, naiknya lebih halus namun bertenaga)
+      const rightLift = ratio * 0.32;
+      pistonRightGroup.setAttribute('position', `0.55 ${0.58 + rightLift} 0`);
+
+      // Tinggi cairan kanan bertambah
+      const rightFluidHeight = 0.54 + rightLift;
+      fluidRight.setAttribute('height', rightFluidHeight);
+      fluidRight.setAttribute('position', `0.55 ${0.01 + rightFluidHeight / 2} 0`);
+    }
+
+    // Animasi loop halus
+    function animate() {
+      if (Math.abs(targetForce - currentForce) > 0.2) {
+        currentForce += (targetForce - currentForce) * 0.12;
+        updateSimulation(currentForce);
+      } else if (currentForce !== targetForce) {
+        currentForce = targetForce;
+        updateSimulation(currentForce);
+      }
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // Event Slider
+    forceSlider.addEventListener('input', (e) => {
+      targetForce = parseFloat(e.target.value);
+      isPressed = targetForce > 0;
+      btnPress.textContent = isPressed ? 'LEPAS F₁' : 'TEKAN F₁';
+    });
+
+    // Event Tombol Tekan F1
+    btnPress.addEventListener('click', () => {
+      if (!isPressed) {
+        targetForce = 80;
+        forceSlider.value = 80;
+        isPressed = true;
+        btnPress.textContent = 'LEPAS F₁';
+      } else {
+        targetForce = 0;
+        forceSlider.value = 0;
+        isPressed = false;
+        btnPress.textContent = 'TEKAN F₁';
+      }
+    });
+
+    // Event Tombol Reset
+    btnReset.addEventListener('click', () => {
+      targetForce = 0;
+      forceSlider.value = 0;
+      isPressed = false;
+      btnPress.textContent = 'TEKAN F₁';
+    });
+
+    // Event Modal
+    btnInfo.addEventListener('click', () => {
+      document.getElementById('modalInfo').classList.add('open');
+    });
+
+    btnMarker.addEventListener('click', () => {
+      document.getElementById('modalMarker').classList.add('open');
+    });
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+  </script>
+</body>
+</html>
